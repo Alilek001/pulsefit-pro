@@ -208,5 +208,7 @@ class DatabaseSeeder extends Seeder
             Progress::create(['user_id' => $user->id, 'weight' => 76.5, 'body_fat' => 15.0, 'date' => now()->subDays(15)]);
             Progress::create(['user_id' => $user->id, 'weight' => 75.0, 'body_fat' => 14.5, 'date' => now()]);
         }
+
+        $this->call(DemoTrainerSeeder::class);
     }
 }

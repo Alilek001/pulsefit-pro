@@ -61,3 +61,13 @@ Route::middleware(['auth:sanctum'])->group(function () {
 });
 
 require __DIR__.'/auth.php';
+
+/*
+| API v1 · Entrenador
+| Todo lo que hay aquí trabaja solo con los clientes del entrenador autenticado.
+*/
+Route::prefix('v1/trainer')
+    ->middleware(['auth:sanctum', 'role:trainer'])
+    ->group(function () {
+        Route::get('/today', \App\Http\Controllers\Api\V1\Trainer\TodayController::class);
+    });

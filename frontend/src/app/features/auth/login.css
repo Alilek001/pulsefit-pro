@@ -13,3 +13,4 @@ input[aria-invalid="true"] { border-color: var(--risk); }
 .field-error, .form-error { margin: 0; color: var(--risk); font-size: 14px; }
 .form-error { background: var(--risk-soft); padding: 10px 12px; border-radius: var(--radius-s); margin-bottom: 16px; }
 .submit { width: 100%; margin-top: 4px; }
+.demo { margin: 20px 0 0; font-size: 14px; color: var(--ink2); line-height: 1.5; }

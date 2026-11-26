@@ -18,6 +18,9 @@ return [
     // Contraseña de la cuenta admin de la demo (no se publica; se define en el servidor)
     'admin_password' => env('ADMIN_PASSWORD'),
 
+    // Contraseña de la entrenadora de demo (marta@pulsefit.app). Es pública a propósito: sirve para enseñar la app.
+    'demo_trainer_password' => env('DEMO_TRAINER_PASSWORD', 'demo1234'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

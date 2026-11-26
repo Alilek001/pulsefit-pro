@@ -33,6 +33,16 @@ class UserFactory extends Factory
         ];
     }
 
+    public function trainer(): static
+    {
+        return $this->state(fn () => ['role' => 'trainer']);
+    }
+
+    public function clientOf(\App\Models\User $trainer): static
+    {
+        return $this->state(fn () => ['role' => 'client', 'trainer_id' => $trainer->id, 'monthly_fee_cents' => 7900]);
+    }
+
     /**
      * Indicate that the model's email address should be unverified.
      */

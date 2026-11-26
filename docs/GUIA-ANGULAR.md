@@ -10,7 +10,7 @@ npm install
 npm start          # http://localhost:4200
 ```
 
-Necesitas el backend en `http://localhost:8000` (ver el README principal). La URL de la API está en `src/environments/environment.ts`. La de producción está en `environment.production.ts` y **hay que cambiarla** por la URL real de Render.
+Necesitas el backend en `http://localhost:8000` (ver el README principal). Entra con la cuenta de demo **marta@pulsefit.app / demo1234**. La URL de la API está en `src/environments/environment.ts`. La de producción está en `environment.production.ts` y **hay que cambiarla** por la URL real de Render.
 
 ## Mapa de carpetas
 
@@ -75,8 +75,12 @@ El formulario y sus validaciones se definen en TypeScript con `FormBuilder`. La 
 ### 9. Control de flujo en plantillas (`@if`, `@for`, `@switch`)
 Sustituyen a `v-if` y `v-for`. En `@for` es **obligatorio** `track`, que es como el `:key` de Vue.
 
-### 10. Datos de la pantalla Hoy (`today.service.ts`)
-Ahora mismo devuelve **datos de ejemplo**, porque el backend aún no tiene endpoints de entrenador. El componente recibe un `Observable` y lo convierte en signal con `toSignal()`. Cuando exista el endpoint, se cambia **una línea** del servicio y la pantalla no se toca.
+### 10. Datos de la pantalla Hoy (`today.service.ts` y `today.ts`)
+El servicio pide `GET /api/v1/trainer/today` (el token lo pone el interceptor). En el componente:
+- `toSignal(...)` convierte la petición en un signal con tres estados: `loading`, `error` y `ready`. La plantilla pinta cada uno con `@switch`.
+- El botón **Reintentar** emite en un `Subject`, y `switchMap` lanza la petición de nuevo (y cancela la anterior si aún no había terminado).
+- El backend manda **datos** (por ejemplo `kind: 'payment', amountCents: 9900`) y el frontend decide el **texto** ("Pago pendiente · 99 €"). Así, cambiar un texto o traducir la app no obliga a tocar la API.
+- `AttentionItem` es una **unión discriminada**: según `kind`, TypeScript sabe qué campos tiene cada aviso.
 
 ### 11. Gráficas y animaciones (`shared/`)
 - `chart.ts`: envoltorio de ECharts. La crea con `afterNextRender` (cuando el elemento ya existe), la adapta al tamaño con `ResizeObserver` y la destruye al salir de la pantalla.
@@ -108,7 +112,7 @@ En el prototipo, al pulsar un nombre se abre un **panel lateral** con la ficha d
 1. Crea `features/today/client-sheet.ts` como componente con un `input.required<number>()` para el `clientId` y un `output<void>()` llamado `closed`.
 2. En `today.ts`, añade un signal `selectedClient = signal<number | null>(null)`. Convierte el nombre de cada fila en un `<button>` que haga `selectedClient.set(a.clientId)`.
 3. En `today.html`, pinta el panel con `@if (selectedClient(); as id)`.
-4. Usa `<pf-chart>` para la gráfica de peso, con datos de ejemplo en el servicio.
+4. Usa `<pf-chart>` para la gráfica de peso. Los check-ins de cada cliente ya están en la base de datos (tabla `check_ins`): puedes crear tú el endpoint `GET /api/v1/trainer/clients/{id}` en Laravel, comprobando que el cliente es del entrenador autenticado, o empezar con datos de ejemplo.
 5. Accesibilidad: el panel lleva `role="dialog"` y `aria-modal="true"`, se cierra con Escape y devuelve el foco al botón que lo abrió.
 6. Animación de entrada con GSAP, un deslizamiento desde la derecha, respetando `prefersReducedMotion()`.
 

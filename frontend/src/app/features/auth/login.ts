@@ -37,6 +37,13 @@ export class Login {
     const { email, password } = this.form.getRawValue();
     try {
       await this.auth.login(email, password);
+      // Este panel es para entrenadores. Los clientes tendrán su propia app.
+      const role = this.auth.user()?.role;
+      if (role !== 'trainer' && role !== 'admin') {
+        await this.auth.logout();
+        this.error.set('Esta cuenta no es de entrenador. La app para clientes llegará pronto.');
+        return;
+      }
       await this.router.navigateByUrl('/hoy');
     } catch (e) {
       this.error.set(messageFor(e));

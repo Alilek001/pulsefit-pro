@@ -33,9 +33,15 @@ export class Chart {
     afterNextRender(() => {
       this.chart = echarts.init(this.el);
       this.chart.setOption(this.option());
-      const observer = new ResizeObserver(() => this.chart?.resize());
+      // requestAnimationFrame evita el aviso "ResizeObserver loop completed" del navegador
+      let frame = 0;
+      const observer = new ResizeObserver(() => {
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(() => this.chart?.resize());
+      });
       observer.observe(this.el);
       destroyRef.onDestroy(() => {
+        cancelAnimationFrame(frame);
         observer.disconnect();
         this.chart?.dispose();
       });
