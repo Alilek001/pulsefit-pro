@@ -83,9 +83,12 @@ Cómo está organizado y qué hace cada pieza: [docs/GUIA-ANGULAR.md](docs/GUIA-
 - [x] Base del frontend en Angular: login con Sanctum, interceptor, guards y diseño nuevo
 - [x] Roles de entrenador y cliente: cada cliente pertenece a un entrenador y este solo ve a los suyos
 - [x] Panel del entrenador «Hoy» conectado a la API (`GET /api/v1/trainer/today`)
+- [x] Pantalla «Clientes» con buscador y filtros por estado (`GET /api/v1/trainer/clients`)
 - [x] Tests del backend (PHPUnit, en SQLite y PostgreSQL) y del frontend (Vitest) e integración continua con GitHub Actions
 - [x] Demo completa con Docker Compose y varios entrenadores de ejemplo
 - [ ] Ficha del cliente
+- [ ] Invitar clientes por email
+- [ ] Check-ins, programas, mensajes, cobros y ajustes
 - [ ] App del cliente (móvil)
 - [ ] Programas asignables y check-ins semanales
 - [ ] Chat entrenador–cliente

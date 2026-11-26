@@ -28,7 +28,8 @@ src/
    ├─ shared/             Piezas reutilizables: logo, anillo, gráfica, contador animado
    └─ features/
       ├─ auth/login.*     Pantalla de login
-      └─ today/           Pantalla "Hoy" del entrenador
+      ├─ today/           Pantalla "Hoy" del entrenador
+      └─ clients/         Pantalla "Clientes" (buscador con debounce y filtros)
 ```
 
 ## Las piezas, una a una
@@ -82,7 +83,12 @@ El servicio pide `GET /api/v1/trainer/today` (el token lo pone el interceptor). 
 - El backend manda **datos** (por ejemplo `kind: 'payment', amountCents: 9900`) y el frontend decide el **texto** ("Pago pendiente · 99 €"). Así, cambiar un texto o traducir la app no obliga a tocar la API.
 - `AttentionItem` es una **unión discriminada**: según `kind`, TypeScript sabe qué campos tiene cada aviso.
 
-### 11. Gráficas y animaciones (`shared/`)
+### 11. Pantalla Clientes (`features/clients/`)
+- La búsqueda es un signal. `toObservable()` lo convierte en un Observable para usar `debounceTime(300)` (esperar a que dejes de escribir) y `distinctUntilChanged()` (no repetir la misma búsqueda). Así no se manda una petición por cada tecla.
+- El filtro por estado (Urgente, Vigilar, Al día) se hace con un `computed` en el navegador, sin volver a pedir datos.
+- Es una `<table>` de verdad (con `<th scope="col">` y `<caption>`), porque son datos tabulares: los lectores de pantalla la leen bien.
+
+### 12. Gráficas y animaciones (`shared/`)
 - `chart.ts`: envoltorio de ECharts. La crea con `afterNextRender` (cuando el elemento ya existe), la adapta al tamaño con `ResizeObserver` y la destruye al salir de la pantalla.
 - `ring.ts`: anillo de preparación dibujado con GSAP.
 - `count-up.ts`: directiva que anima números (`[pfCountUp]="1940"`).

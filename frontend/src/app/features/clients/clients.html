@@ -1,0 +1,92 @@
+<header class="head">
+  <div>
+    <h1>Clientes</h1>
+    <p class="sub">Todos tus clientes, con su estado y cómo van este mes.</p>
+  </div>
+  <button class="btn btn-primary" type="button"><svg lucideUserPlus></svg>Invitar cliente</button>
+</header>
+
+<div class="toolbar">
+  <label class="search">
+    <span class="sr-only">Buscar cliente</span>
+    <svg lucideSearch aria-hidden="true"></svg>
+    <input type="search" placeholder="Buscar por nombre o email" [value]="search()" (input)="onSearch($event)" />
+  </label>
+
+  <div class="filters" role="group" aria-label="Filtrar por estado">
+    @for (f of filters; track f.value) {
+      <button type="button" class="chip" [class]="f.value" [attr.aria-pressed]="filter() === f.value" (click)="filter.set(f.value)">
+        {{ f.label }} <span class="num">{{ counts()[f.value] }}</span>
+      </button>
+    }
+  </div>
+</div>
+
+@switch (view().status) {
+  @case ('loading') {
+    <p class="state" role="status">Cargando clientes…</p>
+  }
+  @case ('error') {
+    <div class="state state-error" role="alert">
+      <p>No se ha podido cargar la lista de clientes.</p>
+      <button class="btn btn-ghost" type="button" (click)="retry()"><svg lucideRotateCw></svg>Reintentar</button>
+    </div>
+  }
+  @case ('ready') {
+    @if (visible().length === 0) {
+      <section class="panel empty">
+        @if (counts().all === 0 && !search()) {
+          <h2>Todavía no tienes clientes</h2>
+          <p class="sub">Invita a tu primer cliente para empezar a llevar su entrenamiento.</p>
+        } @else {
+          <h2>No hay clientes con ese filtro</h2>
+          <p class="sub">Prueba con otro nombre o quita el filtro de estado.</p>
+        }
+      </section>
+    } @else {
+      <div class="panel table-wrap">
+        <table>
+          <caption class="sr-only">Lista de clientes</caption>
+          <thead>
+            <tr>
+              <th scope="col">Cliente</th>
+              <th scope="col">Estado</th>
+              <th scope="col">Último entreno</th>
+              <th scope="col" class="r">Cumplimiento</th>
+              <th scope="col" class="r">Peso (mes)</th>
+              <th scope="col">Cuota</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of visible(); track r.id) {
+              <tr>
+                <td>
+                  <div class="who">
+                    <pf-avatar [id]="r.id" [name]="r.name" [size]="40" />
+                    <div>
+                      <strong>{{ r.name }}</strong>
+                      <small>{{ r.planLabel ?? 'Sin modalidad' }} · {{ r.email }}</small>
+                    </div>
+                  </div>
+                </td>
+                <td><span class="tag" [class]="r.state">{{ stateText(r) }}</span></td>
+                <td>{{ lastWorkout(r) }}<small class="block">{{ r.sessionsLast4Weeks }} sesiones en 4 semanas</small></td>
+                <td class="r num">
+                  @if (r.compliance !== null) {
+                    <span class="meter" aria-hidden="true"><i [style.width.%]="r.compliance"></i></span>
+                    <span class="pct">{{ r.compliance }} %</span>
+                  } @else { — }
+                </td>
+                <td class="r num">{{ weight(r.weightChange) }}</td>
+                <td>
+                  <span class="pay" [class]="r.payment">{{ paymentText(r) }}</span>
+                  <small class="block num">{{ fee(r) }}</small>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+}

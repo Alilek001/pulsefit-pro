@@ -22,6 +22,11 @@ export const routes: Routes = [
         title: 'Hoy · PulseFit Pro',
         loadComponent: () => import('./features/today/today').then((m) => m.Today),
       },
+      {
+        path: 'clientes',
+        title: 'Clientes · PulseFit Pro',
+        loadComponent: () => import('./features/clients/clients').then((m) => m.Clients),
+      },
       { path: '', pathMatch: 'full', redirectTo: 'hoy' },
     ],
   },

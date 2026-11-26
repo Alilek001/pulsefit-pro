@@ -70,4 +70,5 @@ Route::prefix('v1/trainer')
     ->middleware(['auth:sanctum', 'role:trainer'])
     ->group(function () {
         Route::get('/today', \App\Http\Controllers\Api\V1\Trainer\TodayController::class);
+        Route::get('/clients', [\App\Http\Controllers\Api\V1\Trainer\ClientController::class, 'index']);
     });

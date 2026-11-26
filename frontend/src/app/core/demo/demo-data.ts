@@ -1,9 +1,10 @@
 import { User } from '../models';
 import { ActivityItem, AttentionItem, CheckinItem, TodayData } from '../../features/today/today.models';
+import { ClientRow } from '../../features/clients/clients.models';
 
 /**
  * Datos ficticios de la demo sin servidor.
- * Imita lo que hacen en Laravel DemoTrainerSeeder (generar datos) y TrainerToday (calcular la pantalla Hoy),
+ * Imita lo que hacen en Laravel DemoTrainerSeeder (generar datos) y TrainerInsights (calcular las pantallas Hoy y Clientes),
  * con fechas relativas a hoy para que la demo siempre parezca reciente.
  */
 
@@ -104,17 +105,73 @@ function generate(t: DemoTrainer, now: Date) {
   return { today, logs, checkIns, payments };
 }
 
-// ---------- cálculo de "Hoy" (como App\Services\TrainerToday) ----------
+// ---------- cálculo de "Hoy" (como App\Services\TrainerInsights::today) ----------
 const readiness = (c: CheckIn) => Math.round((c.sleep * 0.4 + c.energy * 0.35 + (10 - c.soreness) * 0.25) * 10);
 
-export function demoToday(t: DemoTrainer, now = new Date()): TodayData {
-  const { today, logs, checkIns, payments } = generate(t, now);
-  const todayIdx = dayIndex(today);
-  const monday = addDays(today, -todayIdx);
+type Data = ReturnType<typeof generate>;
+
+/** El aviso más urgente de un cliente (mismas reglas que App\\Services\\TrainerInsights::alertFor). */
+function alertFor(c: DemoClient, { today, logs, checkIns, payments }: Data): (AttentionItem & { p: number }) | null {
+  const latest = checkIns.find((x) => x.clientId === c.id);
+  const ready = latest && latest.at >= addDays(today, -2) ? readiness(latest) : null;
+  const base = { clientId: c.id, name: c.name, readiness: ready };
+  const lastLog = logs.find((l) => l.clientId === c.id);
+  const daysInactive = lastLog ? Math.round((today.getTime() - lastLog.date.getTime()) / DAY) : null;
+  const late = payments.find((p) => p.clientId === c.id && p.paid === null && p.due < today);
+  if (c.days.length && (daysInactive === null || daysInactive >= 5)) return { ...base, state: 'risk', kind: 'inactive', daysInactive, p: 0 };
+  if (late) return { ...base, state: 'risk', kind: 'payment', amountCents: late.amount, dueOn: isoDay(late.due), p: 1 };
+  if (latest && latest.at >= addDays(today, -7) && latest.soreness >= 7) {
+    return { ...base, state: 'warn', kind: 'injury', soreness: latest.soreness, note: latest.note, p: 2 };
+  }
+  if (ready !== null && ready < 50) return { ...base, state: 'warn', kind: 'readiness', p: 3 };
+  return null;
+}
+
+function analyze(t: DemoTrainer, now: Date): Data {
+  const data = generate(t, now);
   const byDate = <T extends { date?: Date; at?: Date }>(a: T, b: T) =>
     ((b.date ?? b.at)!.getTime()) - ((a.date ?? a.at)!.getTime());
-  logs.sort(byDate);
-  checkIns.sort(byDate);
+  data.logs.sort(byDate);
+  data.checkIns.sort(byDate);
+  return data;
+}
+
+/** Pantalla "Clientes" (como TrainerInsights::clients). */
+export function demoClients(t: DemoTrainer, search: string, now = new Date()): ClientRow[] {
+  const data = analyze(t, now);
+  const needle = search.trim().toLowerCase();
+  const from = addDays(data.today, -28);
+  return [...t.clients]
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .filter((c) => !needle || c.name.toLowerCase().includes(needle) || `${c.slug}@demo.pulsefit.app`.includes(needle))
+    .map((c) => {
+      const alert = alertFor(c, data);
+      const recent = data.logs.filter((l) => l.clientId === c.id && l.date >= from);
+      const planned = c.days.length * 4;
+      const weights = data.checkIns.filter((x) => x.clientId === c.id);
+      const mine = data.payments.filter((p) => p.clientId === c.id);
+      const latest = weights[0];
+      return {
+        id: c.id, name: c.name, email: `${c.slug}@demo.pulsefit.app`,
+        planLabel: PLAN[c.slug] ?? 'Online', monthlyFeeCents: c.fee,
+        state: alert?.state ?? 'ok', alert: alert?.kind ?? null,
+        readiness: alert?.readiness ?? (latest && latest.at >= addDays(data.today, -2) ? readiness(latest) : null),
+        lastWorkoutOn: data.logs.find((l) => l.clientId === c.id) ? isoDay(data.logs.find((l) => l.clientId === c.id)!.date) : null,
+        sessionsLast4Weeks: recent.length,
+        compliance: planned > 0 ? Math.min(100, Math.round((recent.length / planned) * 100)) : null,
+        weightChange: weights.length >= 2 ? Math.round((weights[0].weight - weights[weights.length - 1].weight) * 10) / 10 : null,
+        payment: mine.some((p) => p.paid === null && p.due < data.today) ? 'overdue' : mine.some((p) => p.paid === null) ? 'pending' : 'paid',
+      };
+    });
+}
+
+const PLAN: Record<string, string> = { lucia: 'Presencial', ivan: 'Híbrido', carmen: 'Presencial', sara: 'Híbrido', jorge: 'Presencial' };
+
+export function demoToday(t: DemoTrainer, now = new Date()): TodayData {
+  const data = analyze(t, now);
+  const { today, logs, checkIns, payments } = data;
+  const todayIdx = dayIndex(today);
+  const monday = addDays(today, -todayIdx);
   const name = (id: number) => t.clients.find((c) => c.id === id)!.name;
   const overdue = (p: Payment) => p.paid === null && p.due < today;
 
@@ -129,24 +186,7 @@ export function demoToday(t: DemoTrainer, now = new Date()): TodayData {
   const pending = checkIns.filter((c) => !c.reviewed && c.at >= addDays(today, -7));
 
   // Avisos
-  const attention: (AttentionItem & { p: number })[] = [];
-  for (const c of [...t.clients].sort((a, b) => a.name.localeCompare(b.name))) {
-    const latest = checkIns.find((x) => x.clientId === c.id);
-    const ready = latest && latest.at >= addDays(today, -2) ? readiness(latest) : null;
-    const base = { clientId: c.id, name: c.name, readiness: ready };
-    const lastLog = logs.find((l) => l.clientId === c.id);
-    const daysInactive = lastLog ? Math.round((today.getTime() - lastLog.date.getTime()) / DAY) : null;
-    const late = payments.find((p) => p.clientId === c.id && overdue(p));
-    if (c.days.length && (daysInactive === null || daysInactive >= 5)) {
-      attention.push({ ...base, state: 'risk', kind: 'inactive', daysInactive, p: 0 });
-    } else if (late) {
-      attention.push({ ...base, state: 'risk', kind: 'payment', amountCents: late.amount, dueOn: isoDay(late.due), p: 1 });
-    } else if (latest && latest.at >= addDays(today, -7) && latest.soreness >= 7) {
-      attention.push({ ...base, state: 'warn', kind: 'injury', soreness: latest.soreness, note: latest.note, p: 2 });
-    } else if (ready !== null && ready < 50) {
-      attention.push({ ...base, state: 'warn', kind: 'readiness', p: 3 });
-    }
-  }
+  const attention = t.clients.map((c) => alertFor(c, data)).filter((a): a is AttentionItem & { p: number } => a !== null);
   attention.sort((a, b) => a.p - b.p || a.name.localeCompare(b.name));
 
   // Cobros

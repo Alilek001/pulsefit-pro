@@ -1,0 +1,37 @@
+.head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
+.head h1 { margin: 0; font-size: clamp(34px, 4vw, 48px); line-height: 1; letter-spacing: -.03em; font-weight: 800; }
+.head .sub { margin: 8px 0 0; color: var(--ink2); }
+
+.toolbar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 20px; }
+.search { position: relative; flex: 1 1 280px; max-width: 420px; }
+.search svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--ink2); }
+.search input { width: 100%; min-height: 44px; padding: 0 14px 0 42px; border-radius: var(--radius-s); border: 1px solid var(--line); background: var(--paper); color: var(--ink); }
+.filters { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-weight: 600; }
+.chip span { color: var(--ink2); margin-left: 4px; }
+.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.chip[aria-pressed="true"] span { color: #C9CCD2; }
+
+.state { color: var(--ink2); }
+.state-error { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; background: var(--risk-soft); color: var(--risk); padding: 16px 20px; border-radius: var(--radius-m); }
+.state-error p { margin: 0; }
+.empty { max-width: 560px; }
+
+.table-wrap { padding: 8px 0; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; min-width: 820px; }
+th { text-align: left; font-size: 13px; font-weight: 600; color: var(--ink2); padding: 12px 16px; border-bottom: 1px solid var(--line); }
+td { padding: 14px 16px; border-bottom: 1px solid var(--line); vertical-align: middle; font-size: 15px; }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover { background: #F7F8F5; }
+.r { text-align: right; }
+.who { display: flex; align-items: center; gap: 12px; }
+.who strong { display: block; }
+.who small, .block { display: block; color: var(--ink2); font-size: 13px; margin-top: 2px; }
+.tag { margin-top: 0; }
+.meter { display: inline-block; width: 56px; height: 6px; border-radius: 99px; background: var(--chalk); margin-right: 8px; vertical-align: middle; overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--violet); }
+.pay { font-weight: 650; }
+.pay.paid { color: var(--ok); }
+.pay.pending { color: var(--warn); }
+.pay.overdue { color: var(--risk); }
+.pct { display: inline-block; min-width: 3.2em; text-align: right; }

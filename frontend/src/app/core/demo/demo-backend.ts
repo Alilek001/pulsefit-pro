@@ -1,7 +1,7 @@
 import { HttpErrorResponse, HttpInterceptorFn, HttpResponse } from '@angular/common/http';
 import { delay, of, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { DEMO_PASSWORD, DEMO_TRAINERS, demoToday } from './demo-data';
+import { DEMO_PASSWORD, DEMO_TRAINERS, demoClients, demoToday } from './demo-data';
 
 /**
  * "Servidor" de la demo: responde dentro del navegador a las mismas rutas que Laravel.
@@ -29,6 +29,9 @@ export const demoBackend: HttpInterceptorFn = (req, next) => {
 
   if (req.method === 'POST' && path === '/logout') return respond(null, 204);
   if (req.method === 'GET' && path === '/v1/trainer/today') return respond(demoToday(trainer));
+  if (req.method === 'GET' && path === '/v1/trainer/clients') {
+    return respond({ data: demoClients(trainer, req.params.get('search') ?? '') });
+  }
 
   return fail(404, 'Esta parte aún no está en la demo');
 };

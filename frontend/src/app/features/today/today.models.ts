@@ -1,6 +1,6 @@
 import { ClientState } from '../../shared/ring';
 
-/** Respuesta de GET /api/v1/trainer/today (ver backend/app/Services/TrainerToday.php). */
+/** Respuesta de GET /api/v1/trainer/today (ver backend/app/Services/TrainerInsights.php). */
 export interface TodayData {
   summary: TodaySummary;
   attention: AttentionItem[];
