@@ -40,3 +40,4 @@ nav a.active { background: var(--paper); color: var(--ink); font-weight: 650; bo
   .me-text { display: none; }
   .main { padding-top: 24px; }
 }
+.demo-note { margin: -16px 0 24px; padding: 10px 14px; border-radius: var(--radius-s); background: var(--violet-soft); color: #3A2AB0; font-size: 14px; }

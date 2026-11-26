@@ -34,6 +34,22 @@
       </button>
     </form>
 
-    <p class="demo">¿Quieres probarlo? Entra con la cuenta de demo <strong>marta&#64;pulsefit.app</strong> y la contraseña <strong>demo1234</strong>.</p>
+    @if (isDemo) {
+      <section class="demo-box" aria-labelledby="demo-h">
+        <h2 id="demo-h">Prueba la demo</h2>
+        <p>Los datos son ficticios. Entra como uno de estos entrenadores:</p>
+        <ul>
+          @for (a of demoAccounts; track a.email) {
+            <li>
+              <button class="btn btn-ghost demo-btn" type="button" (click)="enterAs(a.email)" [disabled]="sending()">
+                <span><strong>{{ a.name }}</strong><small>{{ a.detail }}</small></span>
+              </button>
+            </li>
+          }
+        </ul>
+      </section>
+    } @else {
+      <p class="demo">¿Quieres probarlo? Entra con la cuenta de demo <strong>marta&#64;pulsefit.app</strong> y la contraseña <strong>demo1234</strong>.</p>
+    }
   </section>
 </main>

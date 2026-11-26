@@ -6,7 +6,11 @@ Plataforma para entrenadores personales: gestionan a sus clientes, les asignan p
 
 > **Estado:** en desarrollo. Es la evolución profesional de [PulseFit](https://github.com/Alilek001/pulsefit), mi proyecto de fin de ciclo de DAW.
 
-## Probar la demo en 1 minuto
+## Probar la demo sin instalar nada
+
+Hay una versión de demo que funciona entera en el navegador (la API se simula en el propio navegador con datos ficticios). Se compila con `npm run build:demo` dentro de `frontend/`.
+
+## Probar la demo en 1 minuto (con la API real)
 
 Solo necesitas [Docker](https://www.docker.com/products/docker-desktop/):
 

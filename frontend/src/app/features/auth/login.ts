@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
+import { environment } from '../../../environments/environment';
 import { AuthService } from '../../core/auth/auth.service';
 import { Logo } from '../../shared/logo';
 
@@ -24,7 +25,20 @@ export class Login {
     password: ['', Validators.required],
   });
 
+  protected readonly isDemo = environment.demo;
+  protected readonly demoAccounts = [
+    { name: 'Marta', email: 'marta@pulsefit.app', detail: '8 clientes y todos los tipos de aviso' },
+    { name: 'Javier', email: 'javier@pulsefit.app', detail: '4 clientes online' },
+    { name: 'Laura', email: 'laura@pulsefit.app', detail: 'Recién registrada, sin clientes' },
+  ];
+
   protected readonly sending = signal(false);
+
+  /** En la demo: rellena el formulario con una cuenta y entra. */
+  enterAs(email: string): void {
+    this.form.setValue({ email, password: 'demo1234' });
+    void this.submit();
+  }
   protected readonly error = signal<string | null>(null);
 
   async submit(): Promise<void> {

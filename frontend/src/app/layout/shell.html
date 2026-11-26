@@ -27,6 +27,9 @@
   </aside>
 
   <main class="main">
+    @if (isDemo) {
+      <p class="demo-note" role="note">Estás viendo una demo con datos ficticios. Los cambios no se guardan.</p>
+    }
     <router-outlet />
   </main>
 </div>

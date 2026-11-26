@@ -4,6 +4,7 @@ import {
   LucideClipboardCheck, LucideDumbbell, LucideLogOut, LucideMessageCircle,
   LucideSettings, LucideSun, LucideUsers, LucideWallet,
 } from '@lucide/angular';
+import { environment } from '../../environments/environment';
 import { AuthService } from '../core/auth/auth.service';
 import { Logo } from '../shared/logo';
 
@@ -23,6 +24,7 @@ import { Logo } from '../shared/logo';
 })
 export class Shell {
   private readonly auth = inject(AuthService);
+  protected readonly isDemo = environment.demo;
   protected readonly user = this.auth.user;
   protected readonly initials = computed(() =>
     (this.user()?.name ?? '')
