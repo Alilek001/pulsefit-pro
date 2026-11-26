@@ -1,18 +1,31 @@
+# API de PulseFit Pro (Laravel 13 · PHP 8.4)
 FROM php:8.4-cli
 
-RUN apt-get update && apt-get install -y \
-    git curl zip unzip libpng-dev libonig-dev libxml2-dev libpq-dev \
-    && docker-php-ext-install pdo pdo_pgsql pgsql mbstring exif pcntl bcmath \
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        git unzip libpq-dev libonig-dev libzip-dev \
+    && docker-php-ext-install pdo pdo_pgsql mbstring bcmath pcntl zip \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
-COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /var/www
 
+# Primero solo las dependencias: si no cambian, Docker reutiliza esta capa y el build es rápido
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --no-scripts --no-autoloader --no-interaction --prefer-dist
+
 COPY . .
+RUN composer dump-autoload --optimize --no-dev \
+    && chmod +x docker/*.sh \
+    && mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views storage/logs \
+    && chown -R www-data:www-data storage bootstrap/cache
 
-RUN composer install --no-dev --optimize-autoloader
+# No se ejecuta como root
+USER www-data
 
+ENV PHP_CLI_SERVER_WORKERS=4
 EXPOSE 8000
 
-CMD php artisan config:cache && php artisan migrate --force && php artisan db:seed --force && php artisan serve --host=0.0.0.0 --port=8000
+# Producción (Render): migra, siembra la demo y arranca.
+# La demo local con docker compose usa docker/demo-entrypoint.sh en su lugar.
+CMD ["sh", "docker/start.sh"]

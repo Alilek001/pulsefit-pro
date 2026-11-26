@@ -23,6 +23,50 @@ jobs:
       - run: cp .env.example .env && php artisan key:generate
       - run: php artisan test
 
+  backend-postgres:
+    name: Backend con PostgreSQL (como en producción)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: pulsefit
+          POSTGRES_USER: pulsefit
+          POSTGRES_PASSWORD: pulsefit
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U pulsefit" --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: pulsefit
+      DB_USERNAME: pulsefit
+      DB_PASSWORD: pulsefit
+      DB_URL: ''
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_pgsql
+          coverage: none
+      - run: composer install --no-interaction --no-progress --prefer-dist
+      - run: cp .env.example .env && php artisan key:generate
+      - name: Los datos de demo se cargan en PostgreSQL
+        run: php artisan migrate:fresh --seed --force
+      - run: php artisan test
+
+  docker:
+    name: Imágenes Docker de la demo
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose build
+
   frontend:
     name: Frontend (Angular)
     runs-on: ubuntu-latest

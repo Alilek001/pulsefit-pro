@@ -84,18 +84,19 @@ class DatabaseSeeder extends Seeder
         $recipeData = [
             ['name' => 'Batido Proteico Básico', 'calories' => 350, 'proteins' => 30, 'carbs' => 40, 'fats' => 5, 'is_premium' => false,
              'description' => 'Avena, proteína de suero, leche y plátano.',
-             'image_url' => 'https://imgs.search.brave.com/hHDhhJsWpn-PViNvOvdve-xlu226nESoabIGxpEQx_w/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly9oaXBz/LmhlYXJzdGFwcHMu/Y29tL2htZy1wcm9k/L2ltYWdlcy9tZWpv/cmVzLWJhdGlkb3Mt/cHJvdGVpbmFzLTE2/NDAwMDUxNDMuanBl/Zz9jcm9wPTF4dzow/Ljg0Mzc1eGg7MCww/LjE3NXhoJnJlc2l6/ZT05ODA6Kg'],
+             'image_url' => null],
             ['name' => 'Avena Nocturna con Chía', 'calories' => 420, 'proteins' => 15, 'carbs' => 55, 'fats' => 12, 'is_premium' => false,
              'description' => 'Mezcla avena, leche de almendras y semillas de chía. Deja reposar.',
-             'image_url' => 'https://imgs.search.brave.com/32ug2-nU8k6ZLMk75gO6kesxA2mOIknF3liaXpHkcks/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly93d3cu/Z2FzdHJvbGFid2Vi/LmNvbS91L2ZvdG9n/cmFmaWFzL20vMjAy/NS8xMC8zMC9mODQ4/eDQ3Ny04NDg5NV8x/NDI2OThfNTA1MC5w/bmc'],
+             'image_url' => null],
             ['name' => 'Pollo Teriyaki Premium Élite', 'calories' => 550, 'proteins' => 45, 'carbs' => 60, 'fats' => 10, 'is_premium' => true,
              'description' => 'Pechuga de pollo al horno con salsa teriyaki casera y arroz jazmín. Macros perfectos para volumen.',
-             'image_url' => 'https://imgs.search.brave.com/oIp1ZnhqktoIS1chKsMVBLI6qJ5L3lR_68YY9PHgUJo/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly9pbWFn/LmJvbnZpdmV1ci5j/b20vYW5hZGlyLXNl/c2Ftby1hbC1wb2xs/by10ZXJpeWFraS5q/cGc'],
+             'image_url' => null],
             ['name' => 'Salmón Glaseado Keto', 'calories' => 600, 'proteins' => 40, 'carbs' => 5, 'fats' => 45, 'is_premium' => true,
              'description' => 'Corte de salmón noruego al horno con espárragos.',
-             'image_url' => 'https://imgs.search.brave.com/ttb16bc-JlKQKWZUFadq6kHBoatrQJGnhKY_Pq8uKEw/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly9pbWFn/LmJvbnZpdmV1ci5j/b20vc2FsbW9uLWds/YXNlYWRvLWNvbi1t/aWVsLWNhc2Vyby5q/cGc'],
+             'image_url' => null],
         ];
 
+        // Sin fotos enlazadas de buscadores: tienen derechos de autor y los enlaces caducan.
         foreach ($recipeData as $rec) {
             Recipe::firstOrCreate(['name' => $rec['name']], $rec);
         }

@@ -12,27 +12,23 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
 /**
- * Entrenadora de demo con 8 clientes y datos de los últimos meses.
+ * Entrenadores de demo con sus clientes y datos de los últimos meses.
  * Las fechas son relativas a hoy, así la demo siempre parece "viva".
  * Se puede ejecutar varias veces: borra y regenera los datos de sus clientes.
  *
- * Acceso: marta@pulsefit.app / DEMO_TRAINER_PASSWORD (por defecto "demo1234").
+ * Acceso: marta@ / javier@ / laura@pulsefit.app con DEMO_TRAINER_PASSWORD (por defecto "demo1234").
  */
 class DemoTrainerSeeder extends Seeder
 {
-    public function run(): void
-    {
-        $marta = User::updateOrCreate(['email' => 'marta@pulsefit.app'], [
-            'name' => 'Marta Ruiz',
-            'password' => Hash::make(config('app.demo_trainer_password')),
-            'role' => 'trainer',
-        ]);
-
-        $routines = Routine::whereNull('user_id')->pluck('id', 'name');
-        $routineId = $routines->first();
-
-        // nombre, email, modalidad, cuota (céntimos), días planificados (0 = lunes)
-        $clients = [
+    /**
+     * Entrenadores de demo. Todos usan la contraseña DEMO_TRAINER_PASSWORD.
+     * - Marta: estudio con 8 clientes y varios avisos (el caso completo).
+     * - Javier: entrenador online con 4 clientes, para comprobar que no ve los de Marta.
+     * - Laura: recién registrada, sin clientes, para ver la pantalla vacía.
+     */
+    private const TRAINERS = [
+        'marta@pulsefit.app' => ['Marta Ruiz', [
+            // nombre, email, modalidad, cuota (céntimos), días planificados (0 = lunes)
             ['Lucía Martín', 'lucia', 'Presencial', 12000, [0, 2, 4]],
             ['Pablo Sanz', 'pablo', 'Online', 7900, [1, 3]],
             ['Iván Torres', 'ivan', 'Híbrido', 9900, [0, 3, 5]],
@@ -41,32 +37,52 @@ class DemoTrainerSeeder extends Seeder
             ['Daniel Ferrer', 'daniel', 'Online', 5900, [1, 3, 5]],
             ['Sara Llopis', 'sara', 'Híbrido', 9900, [0, 2, 4]],
             ['Jorge Navarro', 'jorge', 'Presencial', 12000, [1, 4]],
-        ];
+        ]],
+        'javier@pulsefit.app' => ['Javier Soler', [
+            ['Andrea Vidal', 'andrea', 'Online', 6900, [0, 2, 4]],
+            ['Marcos Peña', 'marcos', 'Online', 6900, [1, 3, 5]],
+            ['Elena Castro', 'elena', 'Online', 6900, [0, 3]],
+            ['Rubén Molina', 'ruben', 'Online', 6900, [1, 4]],
+        ]],
+        'laura@pulsefit.app' => ['Laura Pérez', []],
+    ];
 
-        foreach ($clients as [$name, $slug, $plan, $fee, $days]) {
-            $client = User::updateOrCreate(['email' => "{$slug}@demo.pulsefit.app"], [
-                'name' => $name,
-                'password' => Hash::make(str()->random(32)), // los clientes demo no inician sesión
-                'role' => 'client',
-                'trainer_id' => $marta->id,
-                'plan_label' => $plan,
-                'monthly_fee_cents' => $fee,
+    public function run(): void
+    {
+        $routineId = Routine::whereNull('user_id')->value('id');
+
+        foreach (self::TRAINERS as $email => [$trainerName, $clients]) {
+            $trainer = User::updateOrCreate(['email' => $email], [
+                'name' => $trainerName,
+                'password' => Hash::make(config('app.demo_trainer_password')),
+                'role' => 'trainer',
             ]);
 
-            // Empezamos de cero con los datos de este cliente
-            $client->checkIns()->delete();
-            $client->workoutLogs()->delete();
-            $client->weeklyPlanItems()->delete();
-            Payment::where('client_id', $client->id)->delete();
+            foreach ($clients as [$name, $slug, $plan, $fee, $days]) {
+                $client = User::updateOrCreate(['email' => "{$slug}@demo.pulsefit.app"], [
+                    'name' => $name,
+                    'password' => Hash::make(str()->random(32)), // los clientes demo no inician sesión
+                    'role' => 'client',
+                    'trainer_id' => $trainer->id,
+                    'plan_label' => $plan,
+                    'monthly_fee_cents' => $fee,
+                ]);
 
-            if ($routineId) {
-                foreach ($days as $day) {
-                    WeeklyPlanItem::create(['user_id' => $client->id, 'routine_id' => $routineId, 'day_of_week' => $day]);
+                // Empezamos de cero con los datos de este cliente
+                $client->checkIns()->delete();
+                $client->workoutLogs()->delete();
+                $client->weeklyPlanItems()->delete();
+                Payment::where('client_id', $client->id)->delete();
+
+                if ($routineId) {
+                    foreach ($days as $day) {
+                        WeeklyPlanItem::create(['user_id' => $client->id, 'routine_id' => $routineId, 'day_of_week' => $day]);
+                    }
                 }
-            }
 
-            $this->payments($marta, $client, $fee, $slug);
-            $this->history($client, $days, $slug);
+                $this->payments($trainer, $client, $fee, $slug);
+                $this->history($client, $days, $slug);
+            }
         }
     }
 
@@ -74,7 +90,7 @@ class DemoTrainerSeeder extends Seeder
     private function payments(User $trainer, User $client, int $fee, string $slug): void
     {
         // Meses que lleva cada cliente (así los ingresos crecen con el tiempo, como en un negocio real)
-        $monthsAsClient = ['daniel' => 3, 'sara' => 2, 'jorge' => 1][$slug] ?? 5;
+        $monthsAsClient = ['daniel' => 3, 'sara' => 2, 'jorge' => 1, 'ruben' => 0][$slug] ?? 5;
         for ($i = $monthsAsClient; $i >= 0; $i--) {
             $due = today()->startOfMonth()->subMonthsNoOverflow($i)->addDays(13); // día 14
             $paid = $due->copy()->addDays(rand(0, 3));
@@ -93,7 +109,7 @@ class DemoTrainerSeeder extends Seeder
     private function history(User $client, array $days, string $slug): void
     {
         $weight = ['lucia' => 66.8, 'pablo' => 86.0, 'ivan' => 74.9, 'carmen' => 61.0, 'nerea' => 71.2,
-            'daniel' => 73.4, 'sara' => 57.6, 'jorge' => 80.5][$slug];
+            'daniel' => 73.4, 'sara' => 57.6, 'jorge' => 80.5][$slug] ?? rand(580, 900) / 10;
         $trend = in_array($slug, ['ivan', 'sara']) ? 0.25 : -0.2; // ganar músculo vs. perder grasa
 
         for ($d = 28; $d >= 1; $d--) {

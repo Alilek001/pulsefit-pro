@@ -1,0 +1,51 @@
+# Demo de PulseFit Pro: docker compose up  →  http://localhost:8080
+# Arranca la base de datos, la API y la web, y rellena la demo con entrenadores y clientes de ejemplo.
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: pulsefit
+      POSTGRES_USER: pulsefit
+      POSTGRES_PASSWORD: pulsefit-demo
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pulsefit -d pulsefit"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: ./backend
+    command: ["sh", "docker/demo-entrypoint.sh"]
+    environment:
+      APP_NAME: "PulseFit Pro"
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_URL: http://localhost:8080
+      LOG_CHANNEL: stderr
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_DATABASE: pulsefit
+      DB_USERNAME: pulsefit
+      DB_PASSWORD: pulsefit-demo
+      DEMO_TRAINER_PASSWORD: demo1234
+      # ADMIN_PASSWORD sin definir: el admin de la demo recibe una contraseña aleatoria
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        NG_CONFIGURATION: docker
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+
+volumes:
+  db-data:
