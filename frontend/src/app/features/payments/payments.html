@@ -1,0 +1,86 @@
+<header class="page-head">
+  <div>
+    <h1>Cobros</h1>
+    <p class="page-sub">Marca las cuotas a medida que te pagan. PulseFit Pro no cobra por ti ni guarda datos bancarios.</p>
+  </div>
+  <div class="month" role="group" aria-label="Mes">
+    <button class="icon-btn" type="button" (click)="shift(-1)" aria-label="Mes anterior"><svg lucideChevronLeft></svg></button>
+    <strong aria-live="polite">{{ label() }}</strong>
+    <button class="icon-btn" type="button" (click)="shift(1)" [disabled]="isCurrent()" aria-label="Mes siguiente"><svg lucideChevronRight></svg></button>
+  </div>
+</header>
+
+@switch (view().status) {
+  @case ('loading') { <p class="state" role="status">Cargando cobros…</p> }
+  @case ('error') {
+    <div class="state state-error" role="alert">
+      <p>No se han podido cargar los cobros.</p>
+      <button class="btn btn-ghost" type="button" (click)="reload()"><svg lucideRotateCw></svg>Reintentar</button>
+    </div>
+  }
+}
+
+@if (view(); as v) {
+  @if (v.status === 'ready') {
+    <section class="summary" aria-label="Resumen del mes">
+      <div class="panel big">
+        <span class="label">Cobrado</span>
+        <b class="num wide">{{ euros(v.data.meta.collectedCents) }}</b>
+        <span class="of num">de {{ euros(v.data.meta.expectedCents) }} previstos</span>
+        <div class="bar" role="progressbar" aria-label="Cobrado sobre lo previsto" [attr.aria-valuenow]="percent(v.data)" aria-valuemin="0" aria-valuemax="100">
+          <i [style.width.%]="percent(v.data)"></i>
+        </div>
+      </div>
+      <div class="panel">
+        <span class="label">Por cobrar</span>
+        <b class="num">{{ euros(v.data.meta.expectedCents - v.data.meta.collectedCents) }}</b>
+      </div>
+      <div class="panel" [class.alert]="v.data.meta.overdueCount > 0">
+        <span class="label">Vencidas</span>
+        <b class="num">{{ v.data.meta.overdueCount }}</b>
+      </div>
+    </section>
+
+    @if (v.data.meta.missingCount > 0) {
+      <div class="notice">
+        <p>{{ v.data.meta.missingCount }} {{ v.data.meta.missingCount === 1 ? 'cliente con cuota no tiene' : 'clientes con cuota no tienen' }} recibo este mes.</p>
+        <button class="btn btn-primary btn-small" type="button" [disabled]="busy() === 'generate'" (click)="generate()">
+          <svg lucideFilePlus></svg>Crear recibos
+        </button>
+      </div>
+    }
+    @if (error(); as e) { <p class="error-text" role="alert">{{ e }}</p> }
+
+    @if (v.data.data.length === 0) {
+      <section class="panel"><h2>Sin cuotas este mes</h2><p class="sub">Cuando un cliente tenga cuota mensual, podrás crear su recibo aquí.</p></section>
+    } @else {
+      <div class="panel table-wrap">
+        <table>
+          <caption class="sr-only">Cuotas de {{ label() }}</caption>
+          <thead>
+            <tr><th scope="col">Cliente</th><th scope="col">Vence</th><th scope="col" class="r">Importe</th><th scope="col">Estado</th><th scope="col" class="r"><span class="sr-only">Acción</span></th></tr>
+          </thead>
+          <tbody>
+            @for (p of v.data.data; track p.id) {
+              <tr>
+                <td><div class="who"><pf-avatar [id]="p.clientId" [name]="p.name" [size]="36" /><strong>{{ p.name }}</strong></div></td>
+                <td>{{ date(p.dueOn) }}</td>
+                <td class="r num">{{ euros(p.amountCents) }}</td>
+                <td>
+                  <span class="tag" [class.ok]="p.status === 'paid'" [class.warn]="p.status === 'pending'" [class.risk]="p.status === 'overdue'">{{ statusText(p) }}</span>
+                  @if (p.paidAt) { <small class="block">el {{ date(p.paidAt) }}</small> }
+                </td>
+                <td class="r">
+                  <button class="btn btn-small" [class.btn-primary]="p.status !== 'paid'" [class.btn-ghost]="p.status === 'paid'" type="button"
+                    [disabled]="busy() === p.id" (click)="toggle(p)">
+                    {{ p.status === 'paid' ? 'Deshacer' : 'Marcar pagada' }}
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+}

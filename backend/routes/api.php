@@ -67,8 +67,44 @@ require __DIR__.'/auth.php';
 | Todo lo que hay aquí trabaja solo con los clientes del entrenador autenticado.
 */
 Route::prefix('v1/trainer')
-    ->middleware(['auth:sanctum', 'role:trainer'])
+    ->middleware(['auth:sanctum', 'role:trainer', 'throttle:120,1'])
     ->group(function () {
         Route::get('/today', \App\Http\Controllers\Api\V1\Trainer\TodayController::class);
-        Route::get('/clients', [\App\Http\Controllers\Api\V1\Trainer\ClientController::class, 'index']);
+
+        Route::controller(\App\Http\Controllers\Api\V1\Trainer\ClientController::class)->group(function () {
+            Route::get('/clients', 'index');
+            Route::post('/clients', 'store');
+        });
+
+        Route::controller(\App\Http\Controllers\Api\V1\Trainer\CheckInController::class)->group(function () {
+            Route::get('/check-ins', 'index');
+            Route::post('/check-ins/{checkIn}/review', 'review')->whereNumber('checkIn');
+        });
+
+        Route::controller(\App\Http\Controllers\Api\V1\Trainer\ProgramController::class)->group(function () {
+            Route::get('/exercises', 'exercises');
+            Route::get('/programs', 'index');
+            Route::post('/programs', 'store');
+            Route::put('/programs/{program}', 'update')->whereNumber('program');
+            Route::delete('/programs/{program}', 'destroy')->whereNumber('program');
+            Route::put('/programs/{program}/assignment', 'assign')->whereNumber('program');
+        });
+
+        Route::controller(\App\Http\Controllers\Api\V1\Trainer\MessageController::class)->group(function () {
+            Route::get('/conversations', 'index');
+            Route::get('/conversations/{client}', 'show')->whereNumber('client');
+            Route::post('/conversations/{client}', 'store')->whereNumber('client')->middleware('throttle:30,1,messages');
+        });
+
+        Route::controller(\App\Http\Controllers\Api\V1\Trainer\PaymentController::class)->group(function () {
+            Route::get('/payments', 'index');
+            Route::post('/payments/generate', 'generate');
+            Route::post('/payments/{payment}/paid', 'markPaid')->whereNumber('payment');
+            Route::delete('/payments/{payment}/paid', 'markUnpaid')->whereNumber('payment');
+        });
+
+        Route::controller(\App\Http\Controllers\Api\V1\Trainer\SettingsController::class)->group(function () {
+            Route::put('/settings/profile', 'profile');
+            Route::put('/settings/password', 'password')->middleware('throttle:6,1,password');
+        });
     });

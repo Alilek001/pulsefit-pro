@@ -14,6 +14,7 @@ class Routine extends Model
         'name',
         'tier',
         'description',
+        'goal',
         'training_days',
         'is_premium',
     ];
@@ -21,6 +22,12 @@ class Routine extends Model
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** Días de la semana (0 = lunes) en los que cada cliente tiene este programa. */
+    public function planItems()
+    {
+        return $this->hasMany(WeeklyPlanItem::class);
     }
 
     public function exercises()

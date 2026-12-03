@@ -1,0 +1,45 @@
+<header class="page-head">
+  <div>
+    <h1>Ajustes</h1>
+    <p class="page-sub">Tu cuenta de entrenador.</p>
+  </div>
+</header>
+
+<div class="cols">
+  <section class="panel" aria-labelledby="profile-h">
+    <h2 id="profile-h">Perfil</h2>
+    <form class="form-grid" [formGroup]="profile" (ngSubmit)="saveProfile()" novalidate>
+      <label class="field">Nombre
+        <input class="input" formControlName="name" autocomplete="name" [attr.aria-invalid]="profile.controls.name.invalid && profile.controls.name.touched" />
+      </label>
+      <label class="field">Email
+        <input class="input" [value]="user()?.email" disabled />
+        <small>Para cambiar el email, escribe a soporte.</small>
+      </label>
+      @if (profileMsg(); as m) { <p [class]="m.ok ? 'ok-text' : 'error-text'" role="status">{{ m.text }}</p> }
+      <div class="form-actions"><button class="btn btn-primary" type="submit" [disabled]="saving() === 'profile'">Guardar</button></div>
+    </form>
+  </section>
+
+  <section class="panel" aria-labelledby="pwd-h">
+    <h2 id="pwd-h">Contraseña</h2>
+    @if (isDemo) {
+      <p class="sub">En la demo no se puede cambiar la contraseña.</p>
+    }
+    <form class="form-grid" [formGroup]="password" (ngSubmit)="savePassword()" novalidate>
+      <label class="field">Contraseña actual
+        <input class="input" type="password" formControlName="current" autocomplete="current-password" [attr.aria-invalid]="touched('password', 'current')" />
+      </label>
+      <label class="field">Nueva contraseña
+        <input class="input" type="password" formControlName="password" autocomplete="new-password" [attr.aria-invalid]="touched('password', 'password')" />
+        <small>Mínimo 10 caracteres, con letras y números.</small>
+      </label>
+      <label class="field">Repite la nueva contraseña
+        <input class="input" type="password" formControlName="confirm" autocomplete="new-password" [attr.aria-invalid]="password.hasError('mismatch') && password.controls.confirm.touched" />
+        @if (password.hasError('mismatch') && password.controls.confirm.touched) { <span class="error-text">No coinciden.</span> }
+      </label>
+      @if (passwordMsg(); as m) { <p [class]="m.ok ? 'ok-text' : 'error-text'" role="status">{{ m.text }}</p> }
+      <div class="form-actions"><button class="btn btn-primary" type="submit" [disabled]="saving() === 'password' || isDemo">Cambiar contraseña</button></div>
+    </form>
+  </section>
+</div>

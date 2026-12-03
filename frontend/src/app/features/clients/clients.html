@@ -3,7 +3,7 @@
     <h1>Clientes</h1>
     <p class="sub">Todos tus clientes, con su estado y cómo van este mes.</p>
   </div>
-  <button class="btn btn-primary" type="button"><svg lucideUserPlus></svg>Invitar cliente</button>
+  <button class="btn btn-primary" type="button" (click)="addClient.open()"><svg lucideUserPlus></svg>Invitar cliente</button>
 </header>
 
 <div class="toolbar">
@@ -90,3 +90,5 @@
     }
   }
 }
+
+<pf-add-client-dialog #addClient (created)="retry()" />

@@ -4,8 +4,8 @@
     <h1>{{ greeting }}, {{ firstName() }}</h1>
   </div>
   <div class="head-actions">
-    <button class="btn btn-ghost" type="button"><svg lucideUserPlus></svg>Invitar cliente</button>
-    <button class="btn btn-primary" type="button"><svg lucidePlus></svg>Nuevo programa</button>
+    <button class="btn btn-ghost" type="button" (click)="addClient.open()"><svg lucideUserPlus></svg>Invitar cliente</button>
+    <a class="btn btn-primary" routerLink="/programas" [queryParams]="{ nuevo: 1 }"><svg lucidePlus></svg>Nuevo programa</a>
   </div>
 </header>
 
@@ -40,7 +40,7 @@
     <section class="panel empty">
       <h2>Todavía no tienes clientes</h2>
       <p class="sub">Invita a tu primer cliente y aquí verás quién entrena hoy, sus check-ins y tus cobros.</p>
-      <button class="btn btn-primary" type="button"><svg lucideUserPlus></svg>Invitar cliente</button>
+      <button class="btn btn-primary" type="button" (click)="addClient.open()"><svg lucideUserPlus></svg>Invitar cliente</button>
     </section>
   } @else {
     <div class="grid">
@@ -73,7 +73,7 @@
                     {{ tag(a) }}
                   </span>
                 </div>
-                <button class="btn btn-ghost" type="button">{{ action(a) }}</button>
+                <a class="btn btn-ghost" [routerLink]="actionLink(a)" [queryParams]="actionParams(a)">{{ action(a) }}</a>
               </li>
             }
           </ul>
@@ -97,6 +97,7 @@
       <section class="panel checkins" aria-labelledby="ci-h">
         <div class="panel-head">
           <div><h2 id="ci-h">Check-ins por revisar</h2><p class="sub">Peso y cómo se sienten esta semana</p></div>
+          <a class="see-all" routerLink="/check-ins">Ver todos</a>
         </div>
         @for (c of d.checkins; track c.id) {
           <div class="ci">
@@ -139,3 +140,5 @@
     </div>
   }
 }
+
+<pf-add-client-dialog #addClient (created)="reload()" />

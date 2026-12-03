@@ -1,4 +1,19 @@
 <main class="wrap">
+  <aside class="pitch" aria-label="Qué es PulseFit Pro">
+    <p class="kicker">Para entrenadores personales</p>
+    <h2>Sabe cada mañana qué cliente necesita algo de ti.</h2>
+    <ul>
+      <li><svg lucideTriangleAlert aria-hidden="true"></svg><span><strong>Avisos ordenados por urgencia</strong>Quién no entrena, quién tiene molestias y quién no ha pagado.</span></li>
+      <li><svg lucideClipboardCheck aria-hidden="true"></svg><span><strong>Check-ins semanales</strong>Sueño, energía, molestias y peso de cada cliente.</span></li>
+      <li><svg lucideDumbbell aria-hidden="true"></svg><span><strong>Programas por días</strong>Crea plantillas y asígnalas a cada cliente.</span></li>
+      <li><svg lucideWallet aria-hidden="true"></svg><span><strong>Mensajes y cobros</strong>Sin mezclarlo con tu WhatsApp ni con hojas de cálculo.</span></li>
+    </ul>
+    @if (isDemo) {
+      <p class="credit">Proyecto de <strong>Ali Lekhal Hanifi</strong> · Angular, Laravel y PostgreSQL ·
+        <a href="https://github.com/Alilek001/pulsefit-pro" target="_blank" rel="noopener">Ver el código</a></p>
+    }
+  </aside>
+
   <section class="card" aria-labelledby="login-title">
     <pf-logo [size]="40" />
     <h1 id="login-title">Entra en tu panel</h1>

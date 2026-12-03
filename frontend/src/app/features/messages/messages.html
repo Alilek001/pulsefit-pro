@@ -1,0 +1,73 @@
+<header class="page-head">
+  <div>
+    <h1>Mensajes</h1>
+    <p class="page-sub">Habla con tus clientes sin mezclarlo con tu WhatsApp personal.</p>
+  </div>
+</header>
+
+@switch (list().status) {
+  @case ('loading') { <p class="state" role="status">Cargando conversaciones…</p> }
+  @case ('error') {
+    <div class="state state-error" role="alert">
+      <p>No se han podido cargar los mensajes.</p>
+      <button class="btn btn-ghost" type="button" (click)="reload()"><svg lucideRotateCw></svg>Reintentar</button>
+    </div>
+  }
+  @case ('ready') {
+    @if (rows().length === 0) {
+      <section class="panel"><h2>Sin conversaciones</h2><p class="sub">Cuando tengas clientes podrás escribirles desde aquí.</p></section>
+    } @else {
+      <div class="panel chat" [class.has-thread]="selectedId() !== null">
+        <nav class="threads" aria-label="Conversaciones">
+          <ul>
+            @for (r of rows(); track r.clientId) {
+              <li>
+                <button type="button" class="thread" [attr.aria-current]="selectedId() === r.clientId ? 'true' : null" (click)="open(r.clientId)">
+                  <pf-avatar [id]="r.clientId" [name]="r.name" [size]="40" />
+                  <span class="t-text">
+                    <span class="t-top"><strong>{{ r.name }}</strong><small>{{ when(r.lastAt) }}</small></span>
+                    <span class="t-last">{{ r.lastMessage ? (r.lastFromMe ? 'Tú: ' : '') + r.lastMessage : 'Sin mensajes todavía' }}</span>
+                  </span>
+                  @if (r.unread > 0) { <span class="badge num" [attr.aria-label]="r.unread + ' sin leer'">{{ r.unread }}</span> }
+                </button>
+              </li>
+            }
+          </ul>
+        </nav>
+
+        <section class="conv" aria-live="polite">
+          @if (selected(); as s) {
+            <header class="conv-head">
+              <button class="icon-btn back" type="button" (click)="back()" aria-label="Volver a las conversaciones"><svg lucideArrowLeft></svg></button>
+              <pf-avatar [id]="s.clientId" [name]="s.name" [size]="36" />
+              <strong>{{ s.name }}</strong>
+            </header>
+            <div class="msgs" #scroller>
+              @if (thread(); as t) {
+                @for (m of t; track m.id) {
+                  <div class="msg" [class.me]="m.fromMe">
+                    <p>{{ m.body }}</p>
+                    <small>{{ stamp(m.createdAt) }}</small>
+                  </div>
+                } @empty {
+                  <p class="sub hint">Escribe el primer mensaje a {{ s.name.split(' ')[0] }}.</p>
+                }
+              } @else {
+                <p class="state" role="status">Cargando mensajes…</p>
+              }
+            </div>
+            <form class="composer" (submit)="send($event)">
+              <label class="sr-only" for="msg-input">Mensaje para {{ s.name }}</label>
+              <textarea id="msg-input" class="input" rows="1" maxlength="2000" placeholder="Escribe un mensaje…"
+                [value]="draft()" (input)="onInput($event)" (keydown)="onKey($event)"></textarea>
+              <button class="btn btn-primary" type="submit" [disabled]="sending() || !draft().trim()" aria-label="Enviar"><svg lucideSend></svg></button>
+            </form>
+            @if (sendError()) { <p class="error-text send-error" role="alert">No se ha podido enviar. Inténtalo de nuevo.</p> }
+          } @else {
+            <div class="placeholder"><p class="sub">Elige una conversación.</p></div>
+          }
+        </section>
+      </div>
+    }
+  }
+}

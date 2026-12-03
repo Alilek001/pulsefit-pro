@@ -86,6 +86,49 @@ button { cursor: pointer; }
 .tag.warn { background: var(--warn-soft); color: var(--warn); }
 .tag.risk { background: var(--risk-soft); color: var(--risk); }
 
+
+/* Cabecera de cada pantalla */
+.page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
+.page-head h1 { margin: 0; font-size: clamp(34px, 4vw, 48px); line-height: 1; letter-spacing: -.03em; font-weight: 800; }
+.page-head .page-sub { margin: 8px 0 0; color: var(--ink2); }
+
+/* Grupo de chips (filtros y selección de días) */
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.chips button { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-weight: 600; }
+.chips button span { color: var(--ink2); margin-left: 4px; }
+.chips button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.chips button[aria-pressed="true"] span { color: #C9CCD2; }
+
+/* Estados de carga y error */
+.state { color: var(--ink2); }
+.state-error { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; background: var(--risk-soft); color: var(--risk); padding: 16px 20px; border-radius: var(--radius-m); }
+.state-error p { margin: 0; }
+
+/* Formularios */
+.field { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
+.field small { font-weight: 400; color: var(--ink2); }
+.input { width: 100%; min-height: 44px; padding: 10px 12px; border-radius: var(--radius-s); border: 1px solid var(--line); background: var(--paper); color: var(--ink); font: inherit; font-weight: 400; }
+textarea.input { min-height: 88px; resize: vertical; }
+.input:focus { outline: 2px solid var(--violet); outline-offset: 0; border-color: transparent; }
+.input[aria-invalid="true"] { border-color: var(--risk); }
+.error-text { color: var(--risk); font-size: 13px; font-weight: 500; margin: 0; }
+.ok-text { color: var(--ok); font-size: 14px; font-weight: 600; margin: 0; }
+.form-grid { display: grid; gap: 16px; }
+.form-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
+.btn-danger { background: transparent; color: var(--risk); border-color: var(--risk-soft); }
+.btn-danger:hover { background: var(--risk-soft); }
+.btn-small { min-height: 36px; padding: 0 12px; font-size: 14px; }
+.btn-small svg { width: 16px; height: 16px; }
+
+/* Ventanas modales (<dialog> nativo: gestiona el foco y la tecla Esc por nosotros) */
+dialog.pf-dialog { border: 0; border-radius: var(--radius-l); padding: 0; width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 48px); color: var(--ink); box-shadow: 0 24px 64px rgba(22, 24, 27, .25); }
+dialog.pf-dialog::backdrop { background: rgba(22, 24, 27, .45); }
+dialog.pf-dialog[open] { animation: pf-pop .18s ease-out; }
+.dialog-body { padding: 24px; display: grid; gap: 16px; }
+.dialog-body h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+.dialog-body .sub { margin: -8px 0 0; color: var(--ink2); font-size: 14px; }
+@keyframes pf-pop { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }

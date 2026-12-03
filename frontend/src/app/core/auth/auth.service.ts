@@ -57,6 +57,15 @@ export class AuthService {
     await this.router.navigateByUrl('/login');
   }
 
+  /** Actualiza los datos guardados del usuario (por ejemplo, tras cambiar el nombre en Ajustes). */
+  updateUser(patch: Partial<User>): void {
+    const current = this._user();
+    if (!current) return;
+    const next = { ...current, ...patch };
+    this._user.set(next);
+    writeStorage(USER_KEY, JSON.stringify(next));
+  }
+
   /** Lo usa el interceptor cuando la API responde 401 (token caducado o revocado). */
   clearSession(): void {
     this._token.set(null);

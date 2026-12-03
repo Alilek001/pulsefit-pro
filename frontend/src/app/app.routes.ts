@@ -27,6 +27,31 @@ export const routes: Routes = [
         title: 'Clientes · PulseFit Pro',
         loadComponent: () => import('./features/clients/clients').then((m) => m.Clients),
       },
+      {
+        path: 'programas',
+        title: 'Programas · PulseFit Pro',
+        loadComponent: () => import('./features/programs/programs').then((m) => m.Programs),
+      },
+      {
+        path: 'check-ins',
+        title: 'Check-ins · PulseFit Pro',
+        loadComponent: () => import('./features/checkins/checkins').then((m) => m.CheckIns),
+      },
+      {
+        path: 'mensajes',
+        title: 'Mensajes · PulseFit Pro',
+        loadComponent: () => import('./features/messages/messages').then((m) => m.Messages),
+      },
+      {
+        path: 'cobros',
+        title: 'Cobros · PulseFit Pro',
+        loadComponent: () => import('./features/payments/payments').then((m) => m.Payments),
+      },
+      {
+        path: 'ajustes',
+        title: 'Ajustes · PulseFit Pro',
+        loadComponent: () => import('./features/settings/settings').then((m) => m.Settings),
+      },
       { path: '', pathMatch: 'full', redirectTo: 'hoy' },
     ],
   },

@@ -1,0 +1,66 @@
+<header class="page-head">
+  <div>
+    <h1>Check-ins</h1>
+    <p class="page-sub">Cómo se sienten tus clientes cada semana. Revísalos y ajusta la carga si hace falta.</p>
+  </div>
+  <div class="chips" role="group" aria-label="Mostrar">
+    @for (t of tabs; track t.value) {
+      <button type="button" [attr.aria-pressed]="status() === t.value" (click)="status.set(t.value)">{{ t.label }}</button>
+    }
+  </div>
+</header>
+
+@switch (view().status) {
+  @case ('loading') { <p class="state" role="status">Cargando check-ins…</p> }
+  @case ('error') {
+    <div class="state state-error" role="alert">
+      <p>No se han podido cargar los check-ins.</p>
+      <button class="btn btn-ghost" type="button" (click)="reload()"><svg lucideRotateCw></svg>Reintentar</button>
+    </div>
+  }
+  @case ('ready') {
+    <div class="list">
+      @for (c of rows(); track c.id) {
+        <article class="panel card" [class.done]="isReviewed(c)">
+          <div class="top">
+            <pf-avatar [id]="c.clientId" [name]="c.name" [size]="44" />
+            <div class="who">
+              <strong>{{ c.name }}</strong>
+              <small>{{ date(c.createdAt) }}</small>
+            </div>
+            <pf-ring [score]="c.readiness" [state]="state(c)" [size]="56">
+              <span class="ready num">{{ c.readiness }}</span>
+            </pf-ring>
+          </div>
+
+          <dl class="metrics">
+            <div><dt>Sueño</dt><dd class="num">{{ c.sleep }}<small>/10</small></dd></div>
+            <div><dt>Energía</dt><dd class="num">{{ c.energy }}<small>/10</small></dd></div>
+            <div [class.alert]="c.soreness >= 7"><dt>Molestias</dt><dd class="num">{{ c.soreness }}<small>/10</small></dd></div>
+            <div class="weight"><dt>Peso</dt><dd class="num">{{ c.weight !== null ? c.weight.toLocaleString('es-ES') : '—' }}<small>kg</small>
+              @if (c.weightDelta !== null) { <small class="delta" [class.down]="c.weightDelta < 0" [class.up]="c.weightDelta > 0">{{ delta(c.weightDelta) }}</small> }
+            </dd></div>
+          </dl>
+
+          <p class="note">{{ c.note ? '«' + c.note + '»' : 'Sin comentarios esta semana.' }}</p>
+
+          <div class="actions">
+            <a class="btn btn-ghost btn-small" [routerLink]="['/mensajes']" [queryParams]="{ cliente: c.clientId }"><svg lucideMessageCircle></svg>Responder</a>
+            @if (isReviewed(c)) {
+              <span class="ok-text"><svg lucideCheck aria-hidden="true"></svg> Revisado</span>
+            } @else {
+              <button class="btn btn-primary btn-small" type="button" [disabled]="busy() === c.id" (click)="review(c)">
+                <svg lucideCheck></svg>Marcar revisado
+              </button>
+            }
+          </div>
+        </article>
+      } @empty {
+        <section class="panel">
+          <h2>{{ status() === 'pending' ? 'Todo revisado' : 'No hay check-ins' }}</h2>
+          <p class="sub">{{ status() === 'pending' ? 'No tienes check-ins pendientes. Buen trabajo.' : 'Cuando tus clientes envíen su check-in semanal aparecerán aquí.' }}</p>
+        </section>
+      }
+    </div>
+  }
+}

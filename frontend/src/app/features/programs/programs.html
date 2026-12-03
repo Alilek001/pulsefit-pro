@@ -1,0 +1,154 @@
+<header class="page-head">
+  <div>
+    <h1>Programas</h1>
+    <p class="page-sub">Tus plantillas de entrenamiento y qué días las hace cada cliente.</p>
+  </div>
+  <button class="btn btn-primary" type="button" (click)="openEditor(null)"><svg lucidePlus></svg>Nuevo programa</button>
+</header>
+
+@switch (view().status) {
+  @case ('loading') { <p class="state" role="status">Cargando programas…</p> }
+  @case ('error') {
+    <div class="state state-error" role="alert">
+      <p>No se han podido cargar los programas.</p>
+      <button class="btn btn-ghost" type="button" (click)="reload()"><svg lucideRotateCw></svg>Reintentar</button>
+    </div>
+  }
+}
+
+@if (view(); as v) {
+  @if (v.status === 'ready') {
+    <div class="grid">
+      @for (p of v.programs; track p.id) {
+        <article class="panel program">
+          <div class="panel-head">
+            <div>
+              <h2>{{ p.name }}</h2>
+              <p class="sub">{{ p.goal ?? 'Sin objetivo' }} · {{ p.exercises.length }} ejercicios</p>
+            </div>
+            <div class="icons">
+              <button class="icon-btn" type="button" (click)="openEditor(p)" [attr.aria-label]="'Editar ' + p.name"><svg lucidePencil></svg></button>
+              <button class="icon-btn danger" type="button" (click)="askDelete(p)" [attr.aria-label]="'Borrar ' + p.name"><svg lucideTrash2></svg></button>
+            </div>
+          </div>
+
+          <ol class="exercises">
+            @for (e of p.exercises; track e.exerciseId) {
+              <li>
+                <span class="ex-name">{{ e.name }}<small>{{ e.muscleGroup }}</small></span>
+                <span class="num sets">{{ e.sets }} × {{ e.reps }}</span>
+                @if (e.notes) { <span class="ex-note">{{ e.notes }}</span> }
+              </li>
+            }
+          </ol>
+
+          <div class="assigned">
+            <h3>Clientes</h3>
+            @for (a of p.assignments; track a.clientId) {
+              <div class="who">
+                <pf-avatar [id]="a.clientId" [name]="a.name" [size]="32" />
+                <span>{{ a.name }}</span>
+                <small>{{ daysText(a.days) }}</small>
+              </div>
+            } @empty {
+              <p class="sub">Nadie lo tiene asignado todavía.</p>
+            }
+            <button class="btn btn-ghost btn-small" type="button" (click)="openAssign(p)"><svg lucideCalendarDays></svg>Asignar a un cliente</button>
+          </div>
+        </article>
+      } @empty {
+        <section class="panel empty">
+          <h2>Crea tu primer programa</h2>
+          <p class="sub">Un programa es una lista de ejercicios con series y repeticiones. Luego eliges qué días lo hace cada cliente.</p>
+          <button class="btn btn-primary" type="button" (click)="openEditor(null)"><svg lucidePlus></svg>Nuevo programa</button>
+        </section>
+      }
+    </div>
+  }
+}
+
+<!-- Editor de programa -->
+<dialog #editor class="pf-dialog wide-dialog" aria-labelledby="editor-title">
+  <form class="dialog-body" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <h2 id="editor-title">{{ editing() ? 'Editar programa' : 'Nuevo programa' }}</h2>
+    <div class="two">
+      <label class="field">Nombre
+        <input class="input" formControlName="name" placeholder="Fuerza 3 días" [attr.aria-invalid]="form.controls.name.invalid && form.controls.name.touched" />
+      </label>
+      <label class="field">Objetivo <small>(opcional)</small>
+        <input class="input" formControlName="goal" placeholder="Ganar fuerza" />
+      </label>
+    </div>
+
+    <fieldset class="ex-editor" formArrayName="exercises">
+      <legend>Ejercicios</legend>
+      @for (row of rows.controls; track row; let i = $index) {
+        <div class="ex-row" [formGroupName]="i">
+          <label class="field">
+            <span class="sr-only">Ejercicio {{ i + 1 }}</span>
+            <select class="input" formControlName="exerciseId" [attr.aria-invalid]="row.get('exerciseId')!.invalid && row.touched">
+              <option [ngValue]="0" disabled>Elige ejercicio</option>
+              @for (g of groups(); track g[0]) {
+                <optgroup [label]="g[0]">
+                  @for (e of g[1]; track e.id) { <option [ngValue]="e.id">{{ e.name }}</option> }
+                </optgroup>
+              }
+            </select>
+          </label>
+          <label class="field small"><span>Series</span><input class="input num" type="number" min="1" max="10" formControlName="sets" /></label>
+          <label class="field small"><span>Reps</span><input class="input num" type="number" min="1" max="50" formControlName="reps" /></label>
+          <label class="field"><span class="sr-only">Nota</span><input class="input" formControlName="notes" placeholder="Nota (opcional)" /></label>
+          <button class="icon-btn" type="button" (click)="removeRow(i)" [disabled]="rows.length === 1" aria-label="Quitar ejercicio"><svg lucideX></svg></button>
+        </div>
+      }
+      <button class="btn btn-ghost btn-small" type="button" (click)="addRow()"><svg lucidePlus></svg>Añadir ejercicio</button>
+    </fieldset>
+
+    @if (formError(); as err) { <p class="error-text" role="alert">{{ err }}</p> }
+    <div class="form-actions">
+      <button class="btn btn-ghost" type="button" (click)="editor.close()">Cancelar</button>
+      <button class="btn btn-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Guardando…' : 'Guardar programa' }}</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Asignar -->
+<dialog #assign class="pf-dialog" aria-labelledby="assign-title">
+  <div class="dialog-body">
+    <h2 id="assign-title">Asignar «{{ assigning()?.name }}»</h2>
+    <p class="sub">Elige el cliente y los días. Si ese día tenía otro programa, se sustituye.</p>
+    @if (clients().length === 0) {
+      <p class="sub">Aún no tienes clientes.</p>
+    } @else {
+      <label class="field">Cliente
+        <select class="input" [value]="assignClient()" (change)="pickClient(+$any($event.target).value)">
+          @for (c of clients(); track c.id) { <option [value]="c.id">{{ c.name }}</option> }
+        </select>
+      </label>
+      <div class="field">Días
+        <div class="chips" role="group" aria-label="Días de entrenamiento">
+          @for (d of weekdays; track d; let i = $index) {
+            <button type="button" [attr.aria-pressed]="assignDays().has(i)" (click)="toggleDay(i)">{{ d }}</button>
+          }
+        </div>
+      </div>
+    }
+    @if (formError(); as err) { <p class="error-text" role="alert">{{ err }}</p> }
+    <div class="form-actions">
+      <button class="btn btn-ghost" type="button" (click)="assign.close()">Cancelar</button>
+      <button class="btn btn-primary" type="button" [disabled]="saving() || clients().length === 0" (click)="saveAssignment()">Guardar</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Confirmar borrado -->
+<dialog #delDlg class="pf-dialog" aria-labelledby="del-title">
+  <div class="dialog-body">
+    <h2 id="del-title">¿Borrar «{{ deleting()?.name }}»?</h2>
+    <p class="sub">Se quitará también de la semana de los clientes que lo tienen asignado. No se puede deshacer.</p>
+    <div class="form-actions">
+      <button class="btn btn-ghost" type="button" (click)="delDlg.close()">Cancelar</button>
+      <button class="btn btn-danger" type="button" [disabled]="saving()" (click)="confirmDelete()">Borrar programa</button>
+    </div>
+  </div>
+</dialog>

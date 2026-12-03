@@ -4,7 +4,9 @@ import {
   LucideClock, LucideMoon, LucidePlus, LucideRotateCw, LucideTriangleAlert, LucideUserPlus, LucideWallet,
 } from '@lucide/angular';
 import { catchError, map, of, startWith, Subject, switchMap } from 'rxjs';
+import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
+import { AddClientDialog } from '../../shared/add-client-dialog';
 import { Chart, ChartOption } from '../../shared/chart';
 import { CountUp } from '../../shared/count-up';
 import { formatEuros, formatNumber } from '../../shared/motion';
@@ -32,7 +34,7 @@ const dayMonth = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long
 @Component({
   selector: 'pf-today',
   imports: [
-    Ring, Chart, CountUp, KudosButton,
+    Ring, Chart, CountUp, KudosButton, RouterLink, AddClientDialog,
     LucidePlus, LucideUserPlus, LucideClock, LucideWallet, LucideTriangleAlert, LucideMoon, LucideRotateCw,
   ],
   templateUrl: './today.html',
@@ -121,7 +123,16 @@ export class Today {
   }
 
   protected action(a: AttentionItem): string {
-    return { inactive: 'Escribir', payment: 'Recordar pago', injury: 'Ver check-in', readiness: 'Ajustar sesión' }[a.kind];
+    return { inactive: 'Escribir', payment: 'Ver cobro', injury: 'Ver check-in', readiness: 'Ajustar sesión' }[a.kind];
+  }
+
+  /** Adónde lleva el botón de cada aviso. */
+  protected actionLink(a: AttentionItem): string {
+    return { inactive: '/mensajes', payment: '/cobros', injury: '/check-ins', readiness: '/programas' }[a.kind];
+  }
+
+  protected actionParams(a: AttentionItem): Record<string, number> | null {
+    return a.kind === 'inactive' ? { cliente: a.clientId } : null;
   }
 
   protected tone(clientId: number): readonly [string, string] {

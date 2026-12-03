@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { LucideRotateCw, LucideSearch, LucideUserPlus } from '@lucide/angular';
 import { catchError, debounceTime, distinctUntilChanged, map, of, startWith, Subject, switchMap, merge } from 'rxjs';
+import { AddClientDialog } from '../../shared/add-client-dialog';
 import { Avatar } from '../../shared/avatar';
 import { formatEuros } from '../../shared/motion';
 import { ClientState } from '../../shared/ring';
@@ -20,7 +21,7 @@ const ALERT_TEXT: Record<NonNullable<ClientRow['alert']>, string> = {
 
 @Component({
   selector: 'pf-clients',
-  imports: [Avatar, LucideSearch, LucideUserPlus, LucideRotateCw],
+  imports: [Avatar, AddClientDialog, LucideSearch, LucideUserPlus, LucideRotateCw],
   templateUrl: './clients.html',
   styleUrl: './clients.css',
 })

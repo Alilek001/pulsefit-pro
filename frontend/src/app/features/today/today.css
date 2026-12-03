@@ -64,3 +64,4 @@
 .empty { max-width: 560px; }
 .empty .btn { margin-top: 16px; }
 .post-body pf-kudos-button { display: block; margin-top: 12px; }
+.see-all { font-size: 14px; font-weight: 600; color: var(--violet); text-decoration: none; white-space: nowrap; } .see-all:hover { text-decoration: underline; }

@@ -1,3 +1,4 @@
+import { LucideClipboardCheck, LucideDumbbell, LucideTriangleAlert, LucideWallet } from '@lucide/angular';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -8,7 +9,7 @@ import { Logo } from '../../shared/logo';
 
 @Component({
   selector: 'pf-login',
-  imports: [ReactiveFormsModule, Logo],
+  imports: [ReactiveFormsModule, Logo, LucideTriangleAlert, LucideClipboardCheck, LucideDumbbell, LucideWallet],
   templateUrl: './login.html',
   styleUrl: './login.css',
 })

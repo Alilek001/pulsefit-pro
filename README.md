@@ -4,11 +4,13 @@
 
 Plataforma para entrenadores personales: gestionan a sus clientes, les asignan programas de entrenamiento, revisan sus check-ins semanales y cobran sus cuotas. Cada cliente tiene su propia app en el móvil para ver el entreno del día y registrar su progreso.
 
-> **Estado:** en desarrollo. Es la evolución profesional de [PulseFit](https://github.com/Alilek001/pulsefit), mi proyecto de fin de ciclo de DAW.
+> **Estado:** el panel del entrenador está completo (Hoy, Clientes, Programas, Check-ins, Mensajes, Cobros y Ajustes). Siguiente paso: la app del cliente. Es la evolución profesional de [PulseFit](https://github.com/Alilek001/pulsefit), mi proyecto de fin de ciclo de DAW.
 
 ## Probar la demo sin instalar nada
 
-Hay una versión de demo que funciona entera en el navegador (la API se simula en el propio navegador con datos ficticios). Se compila con `npm run build:demo` dentro de `frontend/`.
+**👉 [alilek001.github.io/pulsefit-pro](https://alilek001.github.io/pulsefit-pro/)**
+
+Es la misma aplicación Angular, pero la API se simula dentro del navegador con datos ficticios (así no hace falta servidor). Se puede usar todo: revisar check-ins, crear programas y asignarlos por días, escribir a los clientes, marcar cobros y dar de alta clientes. Los cambios duran hasta que recargas la página. Se publica sola con GitHub Actions en cada cambio del frontend (`.github/workflows/demo.yml`).
 
 ## Probar la demo en 1 minuto (con la API real)
 
@@ -43,7 +45,7 @@ navegador → web (Nginx + Angular, :8080) → /api → api (Laravel, PHP 8.4) �
 | Backend | PHP 8.4, Laravel 13, Sanctum (tokens), PostgreSQL |
 | Frontend | Angular 22 (componentes standalone, signals, carga diferida), TypeScript estricto |
 | Gráficas y animación | ECharts, GSAP |
-| Despliegue | Docker (Render) · Vercel |
+| Despliegue | Docker Compose (Nginx + PHP + PostgreSQL) · GitHub Pages (demo) |
 
 ## Estructura
 
@@ -86,10 +88,34 @@ Cómo está organizado y qué hace cada pieza: [docs/GUIA-ANGULAR.md](docs/GUIA-
 - [x] Pantalla «Clientes» con buscador y filtros por estado (`GET /api/v1/trainer/clients`)
 - [x] Tests del backend (PHPUnit, en SQLite y PostgreSQL) y del frontend (Vitest) e integración continua con GitHub Actions
 - [x] Demo completa con Docker Compose y varios entrenadores de ejemplo
+- [x] Alta de clientes desde el panel
+- [x] Programas de entrenamiento con ejercicios, series y repeticiones, asignables a cada cliente por días
+- [x] Check-ins semanales: revisión con preparación, molestias y evolución del peso
+- [x] Mensajes entrenador–cliente
+- [x] Cobros: cuotas del mes, recibos automáticos y control de pagadas y vencidas
+- [x] Ajustes: perfil y cambio de contraseña (cierra las demás sesiones)
+- [x] Demo pública en GitHub Pages
 - [ ] Ficha del cliente
-- [ ] Invitar clientes por email
-- [ ] Check-ins, programas, mensajes, cobros y ajustes
+- [ ] Invitación por email al cliente
 - [ ] App del cliente (móvil)
-- [ ] Programas asignables y check-ins semanales
-- [ ] Chat entrenador–cliente
 - [ ] Cobros con Stripe
+
+## API del entrenador
+
+Todas las rutas van bajo `/api/v1/trainer`, necesitan token (Sanctum) y rol `trainer`, y solo trabajan con los clientes de ese entrenador: si se pide algo de otro entrenador, la respuesta es 404.
+
+| Método | Ruta | Qué hace |
+|---|---|---|
+| GET | `/today` | Datos de la pantalla Hoy |
+| GET · POST | `/clients` | Lista con estado y búsqueda · alta de cliente |
+| GET | `/check-ins?status=pending\|reviewed\|all` | Check-ins de los últimos 60 días |
+| POST | `/check-ins/{id}/review` | Marcar como revisado |
+| GET | `/exercises` | Catálogo de ejercicios |
+| GET · POST · PUT · DELETE | `/programs` | Programas del entrenador |
+| PUT | `/programs/{id}/assignment` | Días en que un cliente hace ese programa |
+| GET | `/conversations` · `/conversations/{cliente}` | Conversaciones y mensajes (al abrir se marcan como leídos) |
+| POST | `/conversations/{cliente}` | Enviar mensaje (límite de 30 por minuto) |
+| GET | `/payments?month=2026-12` | Cuotas del mes y resumen |
+| POST | `/payments/generate` | Crear los recibos que falten del mes |
+| POST · DELETE | `/payments/{id}/paid` | Marcar o desmarcar como pagada |
+| PUT | `/settings/profile` · `/settings/password` | Perfil y contraseña (límite de 6 intentos por minuto) |

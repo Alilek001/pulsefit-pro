@@ -10,11 +10,11 @@ import { ClientRow } from '../../features/clients/clients.models';
 
 export const DEMO_PASSWORD = 'demo1234';
 
-interface DemoClient { id: number; name: string; slug: string; fee: number; days: number[] }
-interface DemoTrainer { user: User; clients: DemoClient[] }
+interface DemoClient { id: number; name: string; slug: string; fee: number; days: number[]; email?: string; plan?: string }
+export interface DemoTrainer { user: User; clients: DemoClient[] }
 interface Log { clientId: number; date: Date; title: string; minutes: number; volume: number | null }
-interface CheckIn { id: number; clientId: number; at: Date; weight: number; sleep: number; energy: number; soreness: number; note: string | null; reviewed: boolean }
-interface Payment { clientId: number; amount: number; due: Date; paid: Date | null }
+interface CheckIn { id: number; clientId: number; at: Date; weight: number; sleep: number; energy: number; soreness: number; note: string | null; reviewed: boolean; reviewedAt: Date | null }
+interface Payment { id: number; clientId: number; amount: number; due: Date; paid: Date | null }
 
 const trainer = (id: number, name: string, email: string): User =>
   ({ id, name, email, role: 'trainer', trainer_id: null, weight: null, height: null, goal: null });
@@ -65,6 +65,7 @@ function generate(t: DemoTrainer, now: Date) {
   const checkIns: CheckIn[] = [];
   const payments: Payment[] = [];
   let checkInId = t.user.id * 1000;
+  let paymentId = t.user.id * 10000;
 
   for (const c of t.clients) {
     const rnd = seeded(c.slug + isoDay(today));
@@ -86,7 +87,7 @@ function generate(t: DemoTrainer, now: Date) {
     for (let w = 3; w >= 0; w--) {
       weight += trend + (int(-2, 2) / 10);
       checkIns.push({ id: ++checkInId, clientId: c.id, at: addDays(now, -(w * 7 + 1)), weight: Math.round(weight * 10) / 10,
-        sleep: 7, energy: 7, soreness: 3, note: null, reviewed: w > 0 });
+        sleep: 7, energy: 7, soreness: 3, note: null, reviewed: w > 0, reviewedAt: w > 0 ? addDays(now, -(w * 7 - 1)) : null });
     }
     const last = checkIns[checkIns.length - 1];
     if (c.slug === 'carmen') Object.assign(last, { soreness: 8, note: 'Me molesta la rodilla derecha al bajar en sentadilla.' });
@@ -96,10 +97,10 @@ function generate(t: DemoTrainer, now: Date) {
 
     const months = ({ daniel: 3, sara: 2, jorge: 1, ruben: 0 } as Record<string, number>)[c.slug] ?? 5;
     for (let i = months; i >= 0; i--) {
-      const due = new Date(today.getFullYear(), today.getMonth() - i, 14);
+      const due = new Date(today.getFullYear(), today.getMonth() - i, 1); // se cobran el día 1
       const paid = addDays(due, int(0, 3));
-      const unpaid = i === 0 && (c.slug === 'ivan' || due > today);
-      payments.push({ clientId: c.id, amount: c.fee, due, paid: unpaid || paid > now ? null : paid });
+      const unpaid = i === 0 && c.slug === 'ivan';
+      payments.push({ id: ++paymentId, clientId: c.id, amount: c.fee, due, paid: unpaid ? null : (paid > now ? new Date(now.getTime() - 3_600_000) : paid) });
     }
   }
   return { today, logs, checkIns, payments };
@@ -108,7 +109,7 @@ function generate(t: DemoTrainer, now: Date) {
 // ---------- cálculo de "Hoy" (como App\Services\TrainerInsights::today) ----------
 const readiness = (c: CheckIn) => Math.round((c.sleep * 0.4 + c.energy * 0.35 + (10 - c.soreness) * 0.25) * 10);
 
-type Data = ReturnType<typeof generate>;
+export type Data = ReturnType<typeof generate>;
 
 /** El aviso más urgente de un cliente (mismas reglas que App\\Services\\TrainerInsights::alertFor). */
 function alertFor(c: DemoClient, { today, logs, checkIns, payments }: Data): (AttentionItem & { p: number }) | null {
@@ -127,12 +128,22 @@ function alertFor(c: DemoClient, { today, logs, checkIns, payments }: Data): (At
   return null;
 }
 
-function analyze(t: DemoTrainer, now: Date): Data {
-  const data = generate(t, now);
-  const byDate = <T extends { date?: Date; at?: Date }>(a: T, b: T) =>
-    ((b.date ?? b.at)!.getTime()) - ((a.date ?? a.at)!.getTime());
-  data.logs.sort(byDate);
-  data.checkIns.sort(byDate);
+/**
+ * Los datos de cada entrenador se generan una vez por visita y se guardan en memoria:
+ * así lo que se hace en la demo (marcar un check-in, un cobro, añadir un cliente…)
+ * se ve en todas las pantallas hasta que se recarga la página.
+ */
+const CACHE = new Map<number, Data>();
+export function analyze(t: DemoTrainer, now: Date = new Date()): Data {
+  let data = CACHE.get(t.user.id);
+  if (!data) {
+    data = generate(t, now);
+    const byDate = <T extends { date?: Date; at?: Date }>(a: T, b: T) =>
+      ((b.date ?? b.at)!.getTime()) - ((a.date ?? a.at)!.getTime());
+    data.logs.sort(byDate);
+    data.checkIns.sort(byDate);
+    CACHE.set(t.user.id, data);
+  }
   return data;
 }
 
@@ -143,7 +154,7 @@ export function demoClients(t: DemoTrainer, search: string, now = new Date()): C
   const from = addDays(data.today, -28);
   return [...t.clients]
     .sort((a, b) => a.name.localeCompare(b.name))
-    .filter((c) => !needle || c.name.toLowerCase().includes(needle) || `${c.slug}@demo.pulsefit.app`.includes(needle))
+    .filter((c) => !needle || c.name.toLowerCase().includes(needle) || (c.email ?? `${c.slug}@demo.pulsefit.app`).includes(needle))
     .map((c) => {
       const alert = alertFor(c, data);
       const recent = data.logs.filter((l) => l.clientId === c.id && l.date >= from);
@@ -152,8 +163,8 @@ export function demoClients(t: DemoTrainer, search: string, now = new Date()): C
       const mine = data.payments.filter((p) => p.clientId === c.id);
       const latest = weights[0];
       return {
-        id: c.id, name: c.name, email: `${c.slug}@demo.pulsefit.app`,
-        planLabel: PLAN[c.slug] ?? 'Online', monthlyFeeCents: c.fee,
+        id: c.id, name: c.name, email: c.email ?? `${c.slug}@demo.pulsefit.app`,
+        planLabel: c.plan ?? PLAN[c.slug] ?? 'Online', monthlyFeeCents: c.fee,
         state: alert?.state ?? 'ok', alert: alert?.kind ?? null,
         readiness: alert?.readiness ?? (latest && latest.at >= addDays(data.today, -2) ? readiness(latest) : null),
         lastWorkoutOn: data.logs.find((l) => l.clientId === c.id) ? isoDay(data.logs.find((l) => l.clientId === c.id)!.date) : null,
@@ -172,7 +183,7 @@ export function demoToday(t: DemoTrainer, now = new Date()): TodayData {
   const { today, logs, checkIns, payments } = data;
   const todayIdx = dayIndex(today);
   const monday = addDays(today, -todayIdx);
-  const name = (id: number) => t.clients.find((c) => c.id === id)!.name;
+  const name = (id: number) => t.clients.find((c) => c.id === id)?.name ?? '';
   const overdue = (p: Payment) => p.paid === null && p.due < today;
 
   // Resumen
